@@ -1,23 +1,31 @@
 package com.imzeveze.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.imzeveze.app.data.ImzevezeRule
 import com.imzeveze.app.data.RuleStatus
-import com.imzeveze.app.ui.theme.ComicCard
-import com.imzeveze.app.ui.theme.PlanetExpressBadge
-import com.imzeveze.app.ui.theme.PlanetExpressColors
+import com.imzeveze.app.ui.theme.*
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
     rules: List<ImzevezeRule>,
@@ -33,6 +41,10 @@ fun DashboardScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
 
+    val activeCount = remember(rules) { rules.count { it.status == RuleStatus.ACTIVE && it.enabled } }
+    val vaultCount = remember(rules) { rules.count { it.status == RuleStatus.LOCKED_DELIVERY } }
+    val historyCount = remember(rules) { rules.count { it.status == RuleStatus.HISTORY } }
+
     val filteredRules = remember(rules, selectedTab, searchQuery) {
         rules.filter { rule ->
             val tabMatch = when (selectedTab) {
@@ -47,112 +59,326 @@ fun DashboardScreen(
         }
     }
 
-    Scaffold(
-        containerColor = PlanetExpressColors.SpaceNavy,
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = PlanetExpressColors.CrtDark,
-                    titleContentColor = PlanetExpressColors.ShipMint
-                ),
-                title = {
-                    Column {
-                        Text("IMZEVEZE 🚀", fontWeight = FontWeight.Black)
+    FuturamaBackground {
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                FuturamaTopBar(
+                    title = "IMZEVEZE",
+                    subtitle = "PLANET EXPRESS • YEAR 3000",
+                    titleColor = PlanetExpressColors.WarningYellow,
+                    leading = {
+                        PlanetExpressShipEmblem(modifier = Modifier.size(48.dp))
+                    },
+                    actions = {
+                        FuturamaIconButton(
+                            onClick = onOpenTemplates,
+                            bgColor = PlanetExpressColors.WarningYellow
+                        ) {
+                            Icon(
+                                Icons.Default.AutoAwesome,
+                                contentDescription = "תבניות",
+                                tint = PlanetExpressColors.ComicBlack
+                            )
+                        }
+                        FuturamaIconButton(
+                            onClick = onOpenLogs,
+                            bgColor = PlanetExpressColors.SlurmGreen
+                        ) {
+                            Icon(
+                                Icons.Default.Terminal,
+                                contentDescription = "יומן אירועים",
+                                tint = PlanetExpressColors.ComicBlack
+                            )
+                        }
+                        FuturamaIconButton(
+                            onClick = onOpenSettings,
+                            bgColor = PlanetExpressColors.ShipMint
+                        ) {
+                            Icon(
+                                Icons.Default.Build,
+                                contentDescription = "מנועי חומר אפל",
+                                tint = PlanetExpressColors.ComicBlack
+                            )
+                        }
+                    }
+                )
+            },
+            floatingActionButton = {
+                val fabShape = RoundedCornerShape(16.dp)
+                Box(
+                    modifier = Modifier
+                        .padding(end = 4.dp, bottom = 4.dp)
+                        .comicShadow(cornerRadius = 16.dp, offsetX = 4.dp, offsetY = 4.dp)
+                        .clip(fabShape)
+                        .background(PlanetExpressColors.FryRed)
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                color = Color.White.copy(alpha = 0.24f),
+                                size = Size(size.width, 4.dp.toPx())
+                            )
+                        }
+                        .border(2.5.dp, PlanetExpressColors.ComicBlack, fabShape)
+                        .clickable(onClick = onCreateRule)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.RocketLaunch,
+                            contentDescription = null,
+                            tint = PlanetExpressColors.WarningYellow
+                        )
                         Text(
-                            "Planet Express Trigger Engine",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = PlanetExpressColors.SlurmGreen
+                            "חוק חדש",
+                            color = PlanetExpressColors.TextLight,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 15.sp
                         )
                     }
-                },
-                actions = {
-                    IconButton(onClick = onOpenTemplates) {
-                        Icon(Icons.Default.AutoAwesome, contentDescription = "תבניות", tint = PlanetExpressColors.WarningYellow)
-                    }
-                    IconButton(onClick = onOpenLogs) {
-                        Icon(Icons.Default.Terminal, contentDescription = "יומן אירועים", tint = PlanetExpressColors.SlurmGreen)
-                    }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Default.Build, contentDescription = "מנועי חומר אפל", tint = PlanetExpressColors.ShipMint)
-                    }
                 }
-            )
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onCreateRule,
-                containerColor = PlanetExpressColors.FryRed,
-                contentColor = PlanetExpressColors.TextLight,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("חוק חדש", fontWeight = FontWeight.Bold) }
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 14.dp)
-        ) {
-            Spacer(Modifier.height(10.dp))
-
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text("חיפוש חוק או תגית...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(Modifier.height(10.dp))
-
-            TabRow(
-                selectedTabIndex = selectedTab,
-                containerColor = PlanetExpressColors.CrtDark,
-                contentColor = PlanetExpressColors.ShipMint
+            }
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 14.dp)
             ) {
-                Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("פעילים") })
-                Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("כספת 📦") })
-                Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { Text("היסטוריה") })
-            }
+                Spacer(Modifier.height(10.dp))
 
-            Spacer(Modifier.height(12.dp))
-
-            if (filteredRules.isEmpty()) {
-                ComicCard(
+                // Compact Planet Express Ship Telemetry Readout
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    accentBarColor = PlanetExpressColors.BenderMetal
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        "🤖 Bite my shiny metal...",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Black,
-                        color = PlanetExpressColors.ShipMint
+                    TelemetryMiniChip(
+                        label = "פעילים",
+                        count = activeCount,
+                        accent = PlanetExpressColors.SlurmGreen,
+                        modifier = Modifier.weight(1f)
                     )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "אין עדיין חוקים בלשונית הזו. לחץ על 'חוק חדש' או בחר תבנית מוכנה למעלה.",
-                        color = PlanetExpressColors.BenderMetal
+                    TelemetryMiniChip(
+                        label = "כספת",
+                        count = vaultCount,
+                        accent = PlanetExpressColors.FryRed,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TelemetryMiniChip(
+                        label = "בוצעו",
+                        count = historyCount,
+                        accent = PlanetExpressColors.LeelaPurple,
+                        modifier = Modifier.weight(1f)
                     )
                 }
-            } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 84.dp)
+
+                Spacer(Modifier.height(10.dp))
+
+                // Cartoon bordered search input
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = 3.dp, bottom = 3.dp)
+                        .comicShadow(cornerRadius = 12.dp, offsetX = 3.dp, offsetY = 3.dp)
                 ) {
-                    items(filteredRules, key = { it.id }) { rule ->
-                        RuleCardItem(
-                            rule = rule,
-                            onClick = { onOpenRuleDetail(rule) },
-                            onToggle = { onToggleRule(rule) },
-                            onDelete = { onDeleteRule(rule) },
-                            onTestFire = { onTestFire(rule) }
-                        )
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = {
+                            Text(
+                                "סרוק חוקים או תגיות...",
+                                color = PlanetExpressColors.BenderMetal
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.Search,
+                                contentDescription = null,
+                                tint = PlanetExpressColors.ShipMint
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = futuramaTextFieldColors(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(2.dp, PlanetExpressColors.ComicBlack, RoundedCornerShape(12.dp))
+                    )
+                }
+
+                Spacer(Modifier.height(10.dp))
+
+                // Chunky Cartoon Segmented Tab Bar
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FuturamaTabPill(
+                        label = "🚀 פעילים",
+                        selected = selectedTab == 0,
+                        activeColor = PlanetExpressColors.ShipMint,
+                        onClick = { selectedTab = 0 },
+                        modifier = Modifier.weight(1f)
+                    )
+                    FuturamaTabPill(
+                        label = "📦 כספת",
+                        selected = selectedTab == 1,
+                        activeColor = PlanetExpressColors.FryRed,
+                        activeTextColor = PlanetExpressColors.TextLight,
+                        onClick = { selectedTab = 1 },
+                        modifier = Modifier.weight(1f)
+                    )
+                    FuturamaTabPill(
+                        label = "📜 היסטוריה",
+                        selected = selectedTab == 2,
+                        activeColor = PlanetExpressColors.WarningYellow,
+                        onClick = { selectedTab = 2 },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                if (filteredRules.isEmpty()) {
+                    ComicCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        accentBarColor = PlanetExpressColors.BenderMetal
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            BenderMascotIllustration(modifier = Modifier.size(86.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                PlanetExpressBadge(
+                                    text = "BENDER UNIT 22",
+                                    bgColor = PlanetExpressColors.BenderMetal
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    "\"Bite my shiny metal trigger!\"",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Black,
+                                    color = PlanetExpressColors.WarningYellow
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    "אין עדיין משלוחים בלשונית הזו. צור חוק חדש או בחר תבנית Planet Express מוכנה!",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = PlanetExpressColors.TextLight
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FuturamaButton(
+                                text = "חוק חדש 🚀",
+                                onClick = onCreateRule,
+                                bgColor = PlanetExpressColors.SlurmGreen,
+                                modifier = Modifier.weight(1f)
+                            )
+                            FuturamaButton(
+                                text = "תבניות ⚡",
+                                onClick = onOpenTemplates,
+                                bgColor = PlanetExpressColors.WarningYellow,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(bottom = 96.dp)
+                    ) {
+                        items(filteredRules, key = { it.id }) { rule ->
+                            RuleCardItem(
+                                rule = rule,
+                                onClick = { onOpenRuleDetail(rule) },
+                                onToggle = { onToggleRule(rule) },
+                                onDelete = { onDeleteRule(rule) },
+                                onTestFire = { onTestFire(rule) }
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TelemetryMiniChip(
+    label: String,
+    count: Int,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier = modifier
+            .padding(end = 2.dp, bottom = 2.dp)
+            .comicShadow(cornerRadius = 10.dp, offsetX = 2.dp, offsetY = 2.dp)
+            .clip(shape)
+            .background(PlanetExpressColors.CrtScreen)
+            .border(2.dp, PlanetExpressColors.ComicBlack, shape)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = PlanetExpressColors.BenderMetal,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = count.toString().padStart(2, '0'),
+                style = MaterialTheme.typography.labelLarge,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Black,
+                color = accent
+            )
+        }
+    }
+}
+
+@Composable
+private fun FuturamaTabPill(
+    label: String,
+    selected: Boolean,
+    activeColor: Color,
+    activeTextColor: Color = PlanetExpressColors.ComicBlack,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(12.dp)
+    val bg = if (selected) activeColor else PlanetExpressColors.CrtDark
+    val fg = if (selected) activeTextColor else PlanetExpressColors.BenderMetal
+
+    Box(
+        modifier = modifier
+            .padding(end = 2.dp, bottom = 2.dp)
+            .comicShadow(cornerRadius = 12.dp, offsetX = 2.dp, offsetY = 2.dp)
+            .clip(shape)
+            .background(bg)
+            .border(2.dp, PlanetExpressColors.ComicBlack, shape)
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp, horizontal = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = fg,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Black,
+            maxLines = 1
+        )
     }
 }
 
@@ -164,15 +390,17 @@ private fun RuleCardItem(
     onDelete: () -> Unit,
     onTestFire: () -> Unit
 ) {
+    val isLocked = rule.status == RuleStatus.LOCKED_DELIVERY
     val accent = when {
-        rule.status == RuleStatus.LOCKED_DELIVERY -> PlanetExpressColors.FryRed
+        isLocked -> PlanetExpressColors.FryRed
         rule.enabled -> PlanetExpressColors.SlurmGreen
         else -> PlanetExpressColors.BenderMetal
     }
 
     ComicCard(
         modifier = Modifier.fillMaxWidth(),
-        accentBarColor = accent
+        accentBarColor = if (isLocked) null else accent,
+        hazardStripes = isLocked
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -180,56 +408,110 @@ private fun RuleCardItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PlanetExpressBadge(text = rule.tag)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PlanetExpressBadge(
+                        text = rule.tag,
+                        bgColor = if (isLocked) PlanetExpressColors.FryRed else PlanetExpressColors.ShipMint,
+                        textColor = if (isLocked) PlanetExpressColors.TextLight else PlanetExpressColors.ComicBlack
+                    )
+                    if (isLocked) {
+                        PlanetExpressBadge(
+                            text = "CLASSIFIED 🔒",
+                            bgColor = PlanetExpressColors.WarningYellow
+                        )
+                    }
                     if (rule.speakAloudTts) {
-                        PlanetExpressBadge(text = "🔊 TTS", bgColor = PlanetExpressColors.WarningYellow)
+                        PlanetExpressBadge(
+                            text = "🔊 TTS",
+                            bgColor = PlanetExpressColors.LeelaPurple,
+                            textColor = PlanetExpressColors.TextLight
+                        )
                     }
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = if (rule.status == RuleStatus.LOCKED_DELIVERY) "📦 משלוח מסווג: ${rule.title}" else rule.title,
+                    text = if (isLocked) "📦 משלוח מסווג: ${rule.title}" else rule.title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Black,
+                    color = PlanetExpressColors.TextLight
                 )
             }
-            Switch(checked = rule.enabled, onCheckedChange = { onToggle() })
+            Switch(
+                checked = rule.enabled,
+                onCheckedChange = { onToggle() },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = PlanetExpressColors.ComicBlack,
+                    checkedTrackColor = PlanetExpressColors.SlurmGreen,
+                    uncheckedThumbColor = PlanetExpressColors.BenderMetal,
+                    uncheckedTrackColor = PlanetExpressColors.SpaceNavy
+                )
+            )
         }
 
         Spacer(Modifier.height(8.dp))
 
+        // Retro CRT IF-Condition readout box
         val conditionSummary = rule.conditions.joinToString(" ${rule.logicOperator.labelHe} ") {
             "${it.type.emoji} ${it.describeHe()}"
         }
-        Text(
-            text = "אם: $conditionSummary",
-            style = MaterialTheme.typography.bodySmall,
-            color = PlanetExpressColors.ShipMint
-        )
+        CrtReadoutBox(
+            borderColor = if (isLocked) PlanetExpressColors.FryRed else PlanetExpressColors.ShipMintDark
+        ) {
+            Text(
+                text = "IF ▶ $conditionSummary",
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                color = PlanetExpressColors.SlurmGreen
+            )
+        }
 
-        if (rule.status != RuleStatus.LOCKED_DELIVERY) {
-            Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
+        if (!isLocked) {
             Text(
                 text = rule.message,
                 style = MaterialTheme.typography.bodyMedium,
+                color = PlanetExpressColors.TextLight.copy(alpha = 0.92f),
                 maxLines = 2
             )
         } else {
-            Spacer(Modifier.height(4.dp))
             Text(
-                text = "🔒 התוכן נעול עד שהטריגרים יתקיימו.",
+                text = "🔒 התוכן נעול בכספת Planet Express עד שהטריגרים יתקיימו.",
                 style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold,
                 color = PlanetExpressColors.WarningYellow
             )
         }
 
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onClick) { Text("פתח") }
-            OutlinedButton(onClick = onTestFire) { Text("🚀 שגר לבדיקה") }
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "מחק", tint = PlanetExpressColors.FryRed)
+        Spacer(Modifier.height(12.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FuturamaButton(
+                text = "פתח",
+                onClick = onClick,
+                bgColor = PlanetExpressColors.ShipMint,
+                modifier = Modifier.weight(0.85f)
+            )
+            FuturamaButton(
+                text = "🚀 שגר לבדיקה",
+                onClick = onTestFire,
+                bgColor = PlanetExpressColors.WarningYellow,
+                modifier = Modifier.weight(1.25f)
+            )
+            FuturamaIconButton(
+                onClick = onDelete,
+                bgColor = PlanetExpressColors.FryRed
+            ) {
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = "מחק",
+                    tint = PlanetExpressColors.TextLight
+                )
             }
         }
     }

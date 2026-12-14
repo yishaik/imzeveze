@@ -4,26 +4,31 @@ import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.imzeveze.app.data.*
-import com.imzeveze.app.ui.theme.ComicCard
-import com.imzeveze.app.ui.theme.PlanetExpressColors
+import com.imzeveze.app.ui.theme.*
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RuleBuilderScreen(
     onBack: () -> Unit,
@@ -45,179 +50,269 @@ fun RuleBuilderScreen(
 
     val pairedBtDevices = remember { getPairedBluetoothNames(context) }
 
-    Scaffold(
-        containerColor = PlanetExpressColors.SpaceNavy,
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = PlanetExpressColors.CrtDark,
-                    titleContentColor = PlanetExpressColors.ShipMint
-                ),
-                title = { Text("בונה חוקים — Planet Express", fontWeight = FontWeight.Black) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "חזרה")
+    FuturamaBackground {
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                FuturamaTopBar(
+                    title = "בונה משלוחים",
+                    subtitle = "PLANET EXPRESS MISSION BUILDER",
+                    titleColor = PlanetExpressColors.ShipMint,
+                    leading = {
+                        FuturamaIconButton(
+                            onClick = onBack,
+                            bgColor = PlanetExpressColors.BenderMetal
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "חזרה",
+                                tint = PlanetExpressColors.ComicBlack
+                            )
+                        }
+                    }
+                )
+            }
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // IF BLOCK
+                ComicCard(accentBarColor = PlanetExpressColors.ShipMint) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        PlanetExpressBadge(text = "STEP 01", bgColor = PlanetExpressColors.ShipMint)
+                        Text(
+                            "אם מתקיימים התנאים:",
+                            fontWeight = FontWeight.Black,
+                            color = PlanetExpressColors.ShipMint
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LogicToggleButton(
+                            text = "וגם (AND)",
+                            selected = logicOperator == LogicOperator.AND,
+                            onClick = { logicOperator = LogicOperator.AND },
+                            modifier = Modifier.weight(1f)
+                        )
+                        LogicToggleButton(
+                            text = "או (OR)",
+                            selected = logicOperator == LogicOperator.OR,
+                            onClick = { logicOperator = LogicOperator.OR },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    conditions.forEachIndexed { index, cond ->
+                        ConditionEditorRow(
+                            condition = cond,
+                            pairedBtDevices = pairedBtDevices,
+                            onUpdate = { updated -> conditions[index] = updated },
+                            onRemove = if (conditions.size > 1) {
+                                { conditions.removeAt(index) }
+                            } else null
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
+
+                    FuturamaButton(
+                        text = "הוסף תנאי נוסף",
+                        onClick = { conditions.add(TriggerCondition(type = TriggerType.DRIVING_EXIT)) },
+                        bgColor = PlanetExpressColors.CrtCardAlt,
+                        contentColor = PlanetExpressColors.ShipMint,
+                        leadingIcon = {
+                            Icon(Icons.Default.Add, contentDescription = null, tint = PlanetExpressColors.ShipMint)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                // THEN BLOCK
+                ComicCard(accentBarColor = PlanetExpressColors.FryRed) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        PlanetExpressBadge(
+                            text = "STEP 02",
+                            bgColor = PlanetExpressColors.FryRed,
+                            textColor = PlanetExpressColors.TextLight
+                        )
+                        Text(
+                            "אז הקפץ לי את המשלוח:",
+                            fontWeight = FontWeight.Black,
+                            color = PlanetExpressColors.WarningYellow
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it },
+                        label = { Text("כותרת הפתק") },
+                        singleLine = true,
+                        colors = futuramaTextFieldColors(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = message,
+                        onValueChange = { message = it },
+                        label = { Text("תוכן ההודעה / תזכורת") },
+                        minLines = 3,
+                        colors = futuramaTextFieldColors(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = linkUrl,
+                        onValueChange = { linkUrl = it },
+                        label = { Text("קישור מצורף (אופציונלי — פלייליסט, וייז וכו')") },
+                        singleLine = true,
+                        colors = futuramaTextFieldColors(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = tag,
+                            onValueChange = { tag = it },
+                            label = { Text("תגית") },
+                            singleLine = true,
+                            colors = futuramaTextFieldColors(),
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = cooldownMinutes,
+                            onValueChange = { cooldownMinutes = it.filter { c -> c.isDigit() } },
+                            label = { Text("צינון (דק')") },
+                            singleLine = true,
+                            colors = futuramaTextFieldColors(),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("חד-פעמי (עובר להיסטוריה אחרי שקפץ)", style = MaterialTheme.typography.bodySmall)
+                        Switch(
+                            checked = oneShot,
+                            onCheckedChange = { oneShot = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = PlanetExpressColors.ComicBlack,
+                                checkedTrackColor = PlanetExpressColors.SlurmGreen
+                            )
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("🔊 הקראה קולית אוטומטית (TTS בנהיגה)", style = MaterialTheme.typography.bodySmall)
+                        Switch(
+                            checked = speakAloud,
+                            onCheckedChange = { speakAloud = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = PlanetExpressColors.ComicBlack,
+                                checkedTrackColor = PlanetExpressColors.WarningYellow
+                            )
+                        )
                     }
                 }
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            // IF BLOCK
-            ComicCard(accentBarColor = PlanetExpressColors.ShipMint) {
-                Text("1. אם מתקיימים התנאים:", fontWeight = FontWeight.Black, color = PlanetExpressColors.ShipMint)
-                Spacer(Modifier.height(8.dp))
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = logicOperator == LogicOperator.AND,
-                        onClick = { logicOperator = LogicOperator.AND },
-                        label = { Text("וגם (AND)") }
-                    )
-                    FilterChip(
-                        selected = logicOperator == LogicOperator.OR,
-                        onClick = { logicOperator = LogicOperator.OR },
-                        label = { Text("או (OR)") }
-                    )
-                }
-
-                Spacer(Modifier.height(8.dp))
-
-                conditions.forEachIndexed { index, cond ->
-                    ConditionEditorRow(
-                        condition = cond,
-                        pairedBtDevices = pairedBtDevices,
-                        onUpdate = { updated -> conditions[index] = updated },
-                        onRemove = if (conditions.size > 1) {
-                            { conditions.removeAt(index) }
-                        } else null
-                    )
-                    Spacer(Modifier.height(10.dp))
-                }
-
-                OutlinedButton(
-                    onClick = { conditions.add(TriggerCondition(type = TriggerType.DRIVING_EXIT)) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("הוסף תנאי נוסף")
-                }
-            }
-
-            // THEN BLOCK
-            ComicCard(accentBarColor = PlanetExpressColors.FryRed) {
-                Text("2. אז הקפץ לי את הפתק:", fontWeight = FontWeight.Black, color = PlanetExpressColors.FryRed)
-                Spacer(Modifier.height(8.dp))
-
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text("כותרת הפתק") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = message,
-                    onValueChange = { message = it },
-                    label = { Text("תוכן ההודעה / תזכורת") },
-                    minLines = 3,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = linkUrl,
-                    onValueChange = { linkUrl = it },
-                    label = { Text("קישור מצורף (אופציונלי — פלייליסט, וייז וכו')") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = tag,
-                        onValueChange = { tag = it },
-                        label = { Text("תגית") },
-                        singleLine = true,
+                // ACTIONS
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    FuturamaButton(
+                        text = "שמור אצלי 🚀",
+                        onClick = {
+                            val rule = ImzevezeRule(
+                                title = title.ifBlank { "משלוח Planet Express" },
+                                message = message.ifBlank { "הטריגר שלך התקיים!" },
+                                linkUrl = linkUrl.trim(),
+                                conditions = conditions.toList(),
+                                logicOperator = logicOperator,
+                                oneShot = oneShot,
+                                cooldownMinutes = cooldownMinutes.toIntOrNull() ?: 30,
+                                speakAloudTts = speakAloud,
+                                tag = tag.ifBlank { "כללי" }
+                            )
+                            onSave(rule)
+                        },
+                        bgColor = PlanetExpressColors.SlurmGreen,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
-                        value = cooldownMinutes,
-                        onValueChange = { cooldownMinutes = it.filter { c -> c.isDigit() } },
-                        label = { Text("צינון (דק')") },
-                        singleLine = true,
+
+                    FuturamaButton(
+                        text = "שתף כנעול 📦",
+                        onClick = {
+                            val payload = DeepLinkPayload(
+                                title = title.ifBlank { "משלוח מסווג!" },
+                                message = message.ifBlank { "הפתעה שנפתחה בזמן הנכון!" },
+                                linkUrl = linkUrl.trim(),
+                                conditions = conditions.toList(),
+                                logicOperator = logicOperator,
+                                speakAloudTts = speakAloud
+                            )
+                            val link = DeepLinkCodec.encode(payload)
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, "קיבלת משלוח נעול ב-imzeveze! 🚀\nלחץ כדי לשמור ולהפעיל מעקב:\n$link")
+                            }
+                            context.startActivity(Intent.createChooser(shareIntent, "שתף משלוח נעול"))
+                        },
+                        bgColor = PlanetExpressColors.WarningYellow,
+                        leadingIcon = {
+                            Icon(Icons.Default.Share, contentDescription = null, tint = PlanetExpressColors.ComicBlack)
+                        },
                         modifier = Modifier.weight(1f)
                     )
                 }
-
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    Text("חד-פעמי (עובר להיסטוריה אחרי שקפץ)")
-                    Switch(checked = oneShot, onCheckedChange = { oneShot = it })
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    Text("🔊 הקראה קולית אוטומטית (TTS בנהיגה)")
-                    Switch(checked = speakAloud, onCheckedChange = { speakAloud = it })
-                }
+                Spacer(Modifier.height(28.dp))
             }
-
-            // ACTIONS
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                Button(
-                    onClick = {
-                        val rule = ImzevezeRule(
-                            title = title.ifBlank { "משלוח Planet Express" },
-                            message = message.ifBlank { "הטריגר שלך התקיים!" },
-                            linkUrl = linkUrl.trim(),
-                            conditions = conditions.toList(),
-                            logicOperator = logicOperator,
-                            oneShot = oneShot,
-                            cooldownMinutes = cooldownMinutes.toIntOrNull() ?: 30,
-                            speakAloudTts = speakAloud,
-                            tag = tag.ifBlank { "כללי" }
-                        )
-                        onSave(rule)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = PlanetExpressColors.SlurmGreen, contentColor = PlanetExpressColors.ComicBlack),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("שמור אצלי 🚀", fontWeight = FontWeight.Black)
-                }
-
-                OutlinedButton(
-                    onClick = {
-                        val payload = DeepLinkPayload(
-                            title = title.ifBlank { "משלוח מסווג!" },
-                            message = message.ifBlank { "הפתעה שנפתחה בזמן הנכון!" },
-                            linkUrl = linkUrl.trim(),
-                            conditions = conditions.toList(),
-                            logicOperator = logicOperator,
-                            speakAloudTts = speakAloud
-                        )
-                        val link = DeepLinkCodec.encode(payload)
-                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, "קיבלת משלוח נעול ב-imzeveze! 🚀\nלחץ כדי לשמור ולהפעיל מעקב:\n$link")
-                        }
-                        context.startActivity(Intent.createChooser(shareIntent, "שתף משלוח נעול"))
-                    },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Default.Share, contentDescription = null)
-                    Spacer(Modifier.width(4.dp))
-                    Text("שתף כנעול")
-                }
-            }
-            Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+@Composable
+private fun LogicToggleButton(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier = modifier
+            .padding(end = 2.dp, bottom = 2.dp)
+            .comicShadow(cornerRadius = 10.dp, offsetX = 2.dp, offsetY = 2.dp)
+            .clip(shape)
+            .background(if (selected) PlanetExpressColors.SlurmGreen else PlanetExpressColors.SpaceNavy)
+            .border(2.dp, PlanetExpressColors.ComicBlack, shape)
+            .clickable(onClick = onClick)
+            .padding(vertical = 9.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            color = if (selected) PlanetExpressColors.ComicBlack else PlanetExpressColors.BenderMetal,
+            fontWeight = FontWeight.Black,
+            style = MaterialTheme.typography.labelLarge
+        )
     }
 }
 
@@ -231,20 +326,36 @@ private fun ConditionEditorRow(
     var expanded by remember { mutableStateOf(false) }
 
     Surface(
-        color = PlanetExpressColors.SpaceNavy,
-        shape = MaterialTheme.shapes.medium,
+        color = PlanetExpressColors.CrtScreen,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(2.dp, PlanetExpressColors.ComicBlack),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Box {
-                    OutlinedButton(onClick = { expanded = true }) {
-                        Text("${condition.type.emoji} ${condition.type.labelHe}")
+                    OutlinedButton(
+                        onClick = { expanded = true },
+                        border = BorderStroke(2.dp, PlanetExpressColors.ShipMint),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = PlanetExpressColors.CrtDark,
+                            contentColor = PlanetExpressColors.TextLight
+                        )
+                    ) {
+                        Text("${condition.type.emoji} ${condition.type.labelHe}", fontWeight = FontWeight.Bold)
                     }
-                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    DropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false },
+                        containerColor = PlanetExpressColors.CrtDark
+                    ) {
                         TriggerType.entries.forEach { t ->
                             DropdownMenuItem(
-                                text = { Text("${t.emoji} ${t.labelHe}") },
+                                text = { Text("${t.emoji} ${t.labelHe}", color = PlanetExpressColors.TextLight) },
                                 onClick = {
                                     expanded = false
                                     onUpdate(condition.copy(type = t, param1 = "", param2 = ""))
@@ -254,11 +365,15 @@ private fun ConditionEditorRow(
                     }
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     FilterChip(
                         selected = condition.negated,
                         onClick = { onUpdate(condition.copy(negated = !condition.negated)) },
-                        label = { Text("לא (NOT)") }
+                        label = { Text("לא (NOT)", fontWeight = FontWeight.Bold) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = PlanetExpressColors.FryRed,
+                            selectedLabelColor = PlanetExpressColors.TextLight
+                        )
                     )
                     if (onRemove != null) {
                         IconButton(onClick = onRemove) {
@@ -277,11 +392,12 @@ private fun ConditionEditorRow(
                         onValueChange = { onUpdate(condition.copy(param1 = it)) },
                         label = { Text("שם מכשיר (ריק = כל מכשיר)") },
                         singleLine = true,
+                        colors = futuramaTextFieldColors(),
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (pairedBtDevices.isNotEmpty()) {
                         Spacer(Modifier.height(4.dp))
-                        Text("מכשירים מזווגים:", style = MaterialTheme.typography.labelSmall, color = PlanetExpressColors.BenderMetal)
+                        Text("מכשירים מזווגים:", style = MaterialTheme.typography.labelSmall, color = PlanetExpressColors.ShipMint)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             pairedBtDevices.take(3).forEach { name ->
                                 AssistChip(
@@ -298,6 +414,7 @@ private fun ConditionEditorRow(
                         onValueChange = { onUpdate(condition.copy(param1 = it)) },
                         label = { Text("טמפרטורה במעלות צלזיוס (למשל 28)") },
                         singleLine = true,
+                        colors = futuramaTextFieldColors(),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -308,6 +425,7 @@ private fun ConditionEditorRow(
                             onValueChange = { onUpdate(condition.copy(param1 = it)) },
                             label = { Text("משעה (17:00)") },
                             singleLine = true,
+                            colors = futuramaTextFieldColors(),
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
@@ -315,6 +433,7 @@ private fun ConditionEditorRow(
                             onValueChange = { onUpdate(condition.copy(param2 = it)) },
                             label = { Text("עד שעה (22:00)") },
                             singleLine = true,
+                            colors = futuramaTextFieldColors(),
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -325,6 +444,7 @@ private fun ConditionEditorRow(
                         onValueChange = { onUpdate(condition.copy(param1 = it)) },
                         label = { Text("שם רשת Wi-Fi (SSID)") },
                         singleLine = true,
+                        colors = futuramaTextFieldColors(),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -335,6 +455,7 @@ private fun ConditionEditorRow(
                             onValueChange = { onUpdate(condition.copy(param1 = it)) },
                             label = { Text("קו רוחב (32.0853)") },
                             singleLine = true,
+                            colors = futuramaTextFieldColors(),
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
@@ -342,6 +463,7 @@ private fun ConditionEditorRow(
                             onValueChange = { onUpdate(condition.copy(param2 = it)) },
                             label = { Text("קו אורך (34.7818)") },
                             singleLine = true,
+                            colors = futuramaTextFieldColors(),
                             modifier = Modifier.weight(1f)
                         )
                     }
