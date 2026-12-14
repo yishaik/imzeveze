@@ -15,6 +15,18 @@ import com.imzeveze.app.data.TriggerType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
+
+private object ReceiverDedup {
+    private val lastSeen = ConcurrentHashMap<String, Long>()
+    private const val WINDOW_MS = 1500L
+
+    fun shouldProcess(key: String): Boolean {
+        val now = System.currentTimeMillis()
+        val prev = lastSeen.put(key, now)
+        return prev == null || (now - prev) > WINDOW_MS
+    }
+}
 
 class BluetoothTriggerReceiver : BroadcastReceiver() {
     @SuppressLint("MissingPermission")
@@ -27,6 +39,7 @@ class BluetoothTriggerReceiver : BroadcastReceiver() {
             intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
         }
         val deviceName = runCatching { device?.name }.getOrNull() ?: device?.address ?: "Unknown BT"
+        if (!ReceiverDedup.shouldProcess("$action:$deviceName")) return
 
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
@@ -63,6 +76,8 @@ class BluetoothTriggerReceiver : BroadcastReceiver() {
 class DeviceStateReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
+        if (action != Intent.ACTION_BOOT_COMPLETED && !ReceiverDedup.shouldProcess(action)) return
+
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -80,6 +95,8 @@ class DeviceStateReceiver : BroadcastReceiver() {
                         RuleEvaluator.onEvent(context, "POWER_DISCONNECTED", "נותק מהמטען")
                     }
                     Intent.ACTION_BOOT_COMPLETED -> {
+                        NotificationHelper.createChannel(context)
+                        PlanetExpressEngineService.start(context)
                         TriggerManagers.scheduleWeatherWorker(context)
                         TriggerManagers.registerDrivingUpdates(context)
                     }

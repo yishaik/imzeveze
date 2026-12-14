@@ -13,12 +13,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -48,8 +48,8 @@ fun TriggerFiredScreen(
             containerColor = Color.Transparent,
             topBar = {
                 FuturamaTopBar(
-                    title = "חדשות טובות, כולם! 🚀",
-                    subtitle = "GOOD NEWS TRANSMISSION • UNLOCKED",
+                    title = "משלוח הגיע!",
+                    subtitle = "PLANET EXPRESS TRANSMISSION",
                     titleColor = PlanetExpressColors.SlurmGreen,
                     leading = {
                         FuturamaIconButton(
@@ -70,9 +70,16 @@ fun TriggerFiredScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
+                    .verticalScroll(rememberScrollState())
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                // Professor Farnsworth comic speech bubble!
+                ProfessorSpeechBubble(
+                    headline = "חדשות טובות, כולם!",
+                    body = "הטריגר שלך הופעל והמשלוח \"${rule.title}\" נפתח כעת."
+                )
+
                 ComicCard(
                     accentBarColor = PlanetExpressColors.SlurmGreen,
                     modifier = Modifier.fillMaxWidth()
@@ -106,13 +113,16 @@ fun TriggerFiredScreen(
                     if (rule.linkUrl.isNotBlank()) {
                         Spacer(Modifier.height(12.dp))
                         FuturamaButton(
-                            text = "פתח קישור מצורף 🔗",
+                            text = "פתח קישור מצורף",
                             onClick = {
                                 runCatching {
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(rule.linkUrl)))
                                 }
                             },
                             bgColor = PlanetExpressColors.ShipMint,
+                            leadingIcon = {
+                                Icon(Icons.Default.OpenInNew, contentDescription = null, tint = PlanetExpressColors.ComicBlack)
+                            },
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -120,7 +130,7 @@ fun TriggerFiredScreen(
                     if (rule.lastTriggerSummary.isNotBlank()) {
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            "⚡ נפתח כי: ${rule.lastTriggerSummary}",
+                            "נפתח כי: ${rule.lastTriggerSummary}",
                             style = MaterialTheme.typography.labelMedium,
                             fontFamily = FontFamily.Monospace,
                             color = PlanetExpressColors.SlurmGreen
@@ -130,15 +140,21 @@ fun TriggerFiredScreen(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     FuturamaButton(
-                        text = "סיימתי ✓",
+                        text = "סיימתי",
                         onClick = onDone,
                         bgColor = PlanetExpressColors.ShipMint,
+                        leadingIcon = {
+                            Icon(Icons.Default.Check, contentDescription = null, tint = PlanetExpressColors.ComicBlack)
+                        },
                         modifier = Modifier.weight(1f)
                     )
                     FuturamaButton(
-                        text = "הפעל שוב 🔁",
+                        text = "הפעל שוב",
                         onClick = onReactivate,
                         bgColor = PlanetExpressColors.WarningYellow,
+                        leadingIcon = {
+                            Icon(Icons.Default.Refresh, contentDescription = null, tint = PlanetExpressColors.ComicBlack)
+                        },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -158,10 +174,10 @@ fun DeepLinkImportScreen(
             containerColor = Color.Transparent,
             topBar = {
                 FuturamaTopBar(
-                    title = "📦 משלוח מסווג הגיע!",
+                    title = "משלוח מסווג הגיע!",
                     subtitle = "PLANET EXPRESS CARGO INBOUND",
                     titleColor = PlanetExpressColors.WarningYellow,
-                    leading = { PlanetExpressShipEmblem(modifier = Modifier.size(44.dp)) }
+                    leading = { ClassifiedCrateBadge(modifier = Modifier.size(44.dp)) }
                 )
             }
         ) { padding ->
@@ -173,34 +189,42 @@ fun DeepLinkImportScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 ComicCard(hazardStripes = true, modifier = Modifier.fillMaxWidth()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PlanetExpressBadge(
-                            text = "CLASSIFIED 📦",
-                            bgColor = PlanetExpressColors.FryRed,
-                            textColor = PlanetExpressColors.TextLight
-                        )
-                        PlanetExpressBadge(
-                            text = "מאת: ${payload.senderName}",
-                            bgColor = PlanetExpressColors.WarningYellow
-                        )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ClassifiedCrateBadge(modifier = Modifier.size(48.dp))
+                        Column {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                PlanetExpressBadge(
+                                    text = "CLASSIFIED",
+                                    bgColor = PlanetExpressColors.FryRed,
+                                    textColor = PlanetExpressColors.TextLight
+                                )
+                                PlanetExpressBadge(
+                                    text = "מאת: ${payload.senderName}",
+                                    bgColor = PlanetExpressColors.WarningYellow
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                payload.title,
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Black,
+                                color = PlanetExpressColors.TextLight
+                            )
+                        }
                     }
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        payload.title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Black,
-                        color = PlanetExpressColors.TextLight
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "🔒 התוכן נעול בכספת וייחשף רק כשהתנאים הבאים יתקיימו:",
+                        "התוכן נעול בכספת וייחשף רק כשהתנאים הבאים יתקיימו:",
                         color = PlanetExpressColors.BenderMetal
                     )
                     Spacer(Modifier.height(10.dp))
                     CrtReadoutBox(borderColor = PlanetExpressColors.FryRed) {
                         payload.conditions.forEach {
                             Text(
-                                "▶ ${it.type.emoji} ${it.describeHe()}",
+                                "▶ ${it.describeHe()}",
                                 fontFamily = FontFamily.Monospace,
                                 color = PlanetExpressColors.SlurmGreen,
                                 fontWeight = FontWeight.Bold
@@ -211,16 +235,19 @@ fun DeepLinkImportScreen(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     FuturamaButton(
-                        text = "שמור והפעל מעקב 🚀",
+                        text = "שמור והפעל מעקב",
                         onClick = onAccept,
                         bgColor = PlanetExpressColors.SlurmGreen,
-                        modifier = Modifier.weight(1.2f)
+                        leadingIcon = {
+                            Icon(Icons.Default.RocketLaunch, contentDescription = null, tint = PlanetExpressColors.ComicBlack)
+                        },
+                        modifier = Modifier.weight(1.25f)
                     )
                     FuturamaButton(
                         text = "ביטול",
                         onClick = onCancel,
                         bgColor = PlanetExpressColors.BenderMetal,
-                        modifier = Modifier.weight(0.8f)
+                        modifier = Modifier.weight(0.75f)
                     )
                 }
             }
@@ -238,7 +265,7 @@ fun TemplatesScreen(
             containerColor = Color.Transparent,
             topBar = {
                 FuturamaTopBar(
-                    title = "תבניות מוכנות ⚡",
+                    title = "תבניות מוכנות",
                     subtitle = "PLANET EXPRESS BLUEPRINTS",
                     titleColor = PlanetExpressColors.WarningYellow,
                     leading = {
@@ -265,24 +292,39 @@ fun TemplatesScreen(
             ) {
                 items(RuleTemplates.all) { tpl ->
                     ComicCard(accentBarColor = PlanetExpressColors.WarningYellow, modifier = Modifier.fillMaxWidth()) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            PlanetExpressBadge(text = tpl.tag, bgColor = PlanetExpressColors.ShipMint)
-                            if (tpl.speakAloudTts) {
-                                PlanetExpressBadge(
-                                    text = "🔊 TTS",
-                                    bgColor = PlanetExpressColors.LeelaPurple,
-                                    textColor = PlanetExpressColors.TextLight
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            if (tpl.conditions.size > 1) {
+                                HypnotoadLogicBadge(modifier = Modifier.size(36.dp))
+                            } else {
+                                TriggerTypeCanvasBadge(
+                                    type = tpl.conditions.firstOrNull()?.type ?: TriggerType.DRIVING_ENTER,
+                                    modifier = Modifier.size(36.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    PlanetExpressBadge(text = tpl.tag, bgColor = PlanetExpressColors.ShipMint)
+                                    if (tpl.speakAloudTts) {
+                                        PlanetExpressBadge(
+                                            text = "TTS",
+                                            bgColor = PlanetExpressColors.LeelaPurple,
+                                            textColor = PlanetExpressColors.TextLight
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    tpl.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Black,
+                                    color = PlanetExpressColors.TextLight
                                 )
                             }
                         }
                         Spacer(Modifier.height(6.dp))
-                        Text(
-                            tpl.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Black,
-                            color = PlanetExpressColors.TextLight
-                        )
-                        Spacer(Modifier.height(4.dp))
                         Text(tpl.message, style = MaterialTheme.typography.bodyMedium, color = PlanetExpressColors.BenderMetal)
                         Spacer(Modifier.height(8.dp))
                         CrtReadoutBox {
@@ -295,9 +337,12 @@ fun TemplatesScreen(
                         }
                         Spacer(Modifier.height(10.dp))
                         FuturamaButton(
-                            text = "הוסף לחוקים שלי 🚀",
+                            text = "הוסף לחוקים שלי",
                             onClick = { onUseTemplate(tpl.copy(id = UUID.randomUUID().toString())) },
                             bgColor = PlanetExpressColors.SlurmGreen,
+                            leadingIcon = {
+                                Icon(Icons.Default.Add, contentDescription = null, tint = PlanetExpressColors.ComicBlack)
+                            },
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -319,8 +364,8 @@ fun ActivityLogScreen(
             containerColor = Color.Transparent,
             topBar = {
                 FuturamaTopBar(
-                    title = "מחשב הספינה 🖥️",
-                    subtitle = "PLANET_EXPRESS_OS v3000.1",
+                    title = "מחשב הספינה",
+                    subtitle = "PLANET_EXPRESS_OS v3000.2",
                     titleColor = PlanetExpressColors.SlurmGreen,
                     leading = {
                         FuturamaIconButton(
@@ -354,25 +399,13 @@ fun ActivityLogScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding)
-                        .padding(16.dp)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    ComicCard(
-                        containerColor = PlanetExpressColors.CrtScreen,
-                        accentBarColor = PlanetExpressColors.SlurmGreen
-                    ) {
-                        Text(
-                            "> NO TELEMETRY EVENTS YET_",
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Black,
-                            color = PlanetExpressColors.SlurmGreen
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "אירועי בלוטות', מיקום, נהיגה והפעלות חוקים יופיעו כאן בזמן אמת.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = PlanetExpressColors.ShipMint
-                        )
-                    }
+                    ProfessorSpeechBubble(
+                        headline = "חדשות טובות, כולם!",
+                        body = "מחשב הספינה מוכן! ברגע שיקרו אירועי בלוטות', טעינה, נהיגה או בדיקות — הם יופיעו כאן."
+                    )
                 }
             } else {
                 LazyColumn(
@@ -388,7 +421,7 @@ fun ActivityLogScreen(
                             accentBarColor = if (!log.triggeredRuleTitle.isNullOrBlank()) {
                                 PlanetExpressColors.SlurmGreen
                             } else {
-                                PlanetExpressColors.ShipMintDark
+                                PlanetExpressColors.TubeGreen
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -409,7 +442,7 @@ fun ActivityLogScreen(
                             if (!log.triggeredRuleTitle.isNullOrBlank()) {
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    "🚀 FIRED ▶ ${log.triggeredRuleTitle}",
+                                    "FIRED ▶ ${log.triggeredRuleTitle}",
                                     style = MaterialTheme.typography.labelMedium,
                                     fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.Black,
@@ -426,7 +459,10 @@ fun ActivityLogScreen(
 
 @Composable
 fun SettingsPermissionsScreen(
+    engineRunning: Boolean,
     onBack: () -> Unit,
+    onTestNotification: () -> Unit,
+    onRestartEngine: () -> Unit,
     onExportJson: () -> String
 ) {
     val context = LocalContext.current
@@ -434,7 +470,10 @@ fun SettingsPermissionsScreen(
 
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { refreshTick++ }
+    ) {
+        refreshTick++
+        onRestartEngine()
+    }
 
     val perms = remember(refreshTick) {
         buildList {
@@ -462,7 +501,7 @@ fun SettingsPermissionsScreen(
             containerColor = Color.Transparent,
             topBar = {
                 FuturamaTopBar(
-                    title = "מנועי חומר אפל ⚙️",
+                    title = "מנועי חומר אפל",
                     subtitle = "DARK MATTER ENGINE DIAGNOSTICS",
                     titleColor = PlanetExpressColors.ShipMint,
                     leading = {
@@ -484,9 +523,56 @@ fun SettingsPermissionsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
+                    .verticalScroll(rememberScrollState())
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                // Dedicated Notification & Foreground Engine Test Card
+                ComicCard(accentBarColor = PlanetExpressColors.FryRed, modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "מנוע רקע והתראות",
+                            fontWeight = FontWeight.Black,
+                            color = PlanetExpressColors.WarningYellow
+                        )
+                        PlanetExpressBadge(
+                            text = if (engineRunning) "ENGINE ON" else "ENGINE OFF",
+                            bgColor = if (engineRunning) PlanetExpressColors.SlurmGreen else PlanetExpressColors.FryRed,
+                            textColor = if (engineRunning) PlanetExpressColors.ComicBlack else PlanetExpressColors.TextLight
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    FuturamaButton(
+                        text = "בדוק התראה עכשיו (Test Notification)",
+                        onClick = onTestNotification,
+                        bgColor = PlanetExpressColors.FryRed,
+                        contentColor = PlanetExpressColors.TextLight,
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.NotificationsActive,
+                                contentDescription = null,
+                                tint = PlanetExpressColors.WarningYellow
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    FuturamaButton(
+                        text = "הפעל / אתחל מנוע רקע",
+                        onClick = onRestartEngine,
+                        bgColor = PlanetExpressColors.TubeGreen,
+                        leadingIcon = {
+                            Icon(Icons.Default.RocketLaunch, contentDescription = null, tint = PlanetExpressColors.ComicBlack)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                // Permissions & Dark Matter Reactor Card
                 ComicCard(accentBarColor = PlanetExpressColors.ShipMint, modifier = Modifier.fillMaxWidth()) {
                     DarkMatterReactorGauge(
                         activeCount = grantedCount,
@@ -509,10 +595,10 @@ fun SettingsPermissionsScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(10.dp)
+                                        .size(11.dp)
                                         .clip(CircleShape)
                                         .background(if (granted) PlanetExpressColors.SlurmGreen else PlanetExpressColors.FryRed)
-                                        .border(1.5.dp, PlanetExpressColors.ComicBlack, CircleShape)
+                                        .border(2.dp, PlanetExpressColors.ComicBlack, CircleShape)
                                 )
                                 Text(label, fontWeight = FontWeight.Bold)
                             }
@@ -526,14 +612,14 @@ fun SettingsPermissionsScreen(
 
                     Spacer(Modifier.height(12.dp))
                     FuturamaButton(
-                        text = "אשר את כל ההרשאות ⚡",
+                        text = "אשר את כל ההרשאות",
                         onClick = { launcher.launch(perms.map { it.second }.toTypedArray()) },
                         bgColor = PlanetExpressColors.SlurmGreen,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
                     FuturamaButton(
-                        text = "החרגה מחיסכון בסוללה 🔋",
+                        text = "החרגה מחיסכון בסוללה",
                         onClick = {
                             val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
                             runCatching { context.startActivity(intent) }
@@ -547,7 +633,7 @@ fun SettingsPermissionsScreen(
                     Text("גיבוי מקומי (JSON):", fontWeight = FontWeight.Black, color = PlanetExpressColors.BenderMetalLight)
                     Spacer(Modifier.height(8.dp))
                     FuturamaButton(
-                        text = "ייצא את כל החוקים לקובץ/טקסט 💾",
+                        text = "ייצא את כל החוקים לקובץ/טקסט",
                         onClick = {
                             val json = onExportJson()
                             val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -560,6 +646,7 @@ fun SettingsPermissionsScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+                Spacer(Modifier.height(16.dp))
             }
         }
     }

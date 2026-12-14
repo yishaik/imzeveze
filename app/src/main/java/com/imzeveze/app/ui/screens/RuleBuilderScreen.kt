@@ -4,10 +4,14 @@ import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.imzeveze.app.data.*
 import com.imzeveze.app.ui.theme.*
@@ -87,7 +93,11 @@ fun RuleBuilderScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        PlanetExpressBadge(text = "STEP 01", bgColor = PlanetExpressColors.ShipMint)
+                        if (conditions.size > 1) {
+                            HypnotoadLogicBadge(modifier = Modifier.size(30.dp))
+                        } else {
+                            PlanetExpressBadge(text = "STEP 01", bgColor = PlanetExpressColors.ShipMint)
+                        }
                         Text(
                             "אם מתקיימים התנאים:",
                             fontWeight = FontWeight.Black,
@@ -223,7 +233,7 @@ fun RuleBuilderScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("🔊 הקראה קולית אוטומטית (TTS בנהיגה)", style = MaterialTheme.typography.bodySmall)
+                        Text("הקראה קולית אוטומטית (TTS בנהיגה)", style = MaterialTheme.typography.bodySmall)
                         Switch(
                             checked = speakAloud,
                             onCheckedChange = { speakAloud = it },
@@ -238,7 +248,7 @@ fun RuleBuilderScreen(
                 // ACTIONS
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     FuturamaButton(
-                        text = "שמור אצלי 🚀",
+                        text = "שמור אצלי",
                         onClick = {
                             val rule = ImzevezeRule(
                                 title = title.ifBlank { "משלוח Planet Express" },
@@ -254,11 +264,14 @@ fun RuleBuilderScreen(
                             onSave(rule)
                         },
                         bgColor = PlanetExpressColors.SlurmGreen,
+                        leadingIcon = {
+                            Icon(Icons.Default.RocketLaunch, contentDescription = null, tint = PlanetExpressColors.ComicBlack)
+                        },
                         modifier = Modifier.weight(1f)
                     )
 
                     FuturamaButton(
-                        text = "שתף כנעול 📦",
+                        text = "שתף כנעול",
                         onClick = {
                             val payload = DeepLinkPayload(
                                 title = title.ifBlank { "משלוח מסווג!" },
@@ -271,7 +284,7 @@ fun RuleBuilderScreen(
                             val link = DeepLinkCodec.encode(payload)
                             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, "קיבלת משלוח נעול ב-imzeveze! 🚀\nלחץ כדי לשמור ולהפעיל מעקב:\n$link")
+                                putExtra(Intent.EXTRA_TEXT, "קיבלת משלוח נעול ב-imzeveze!\nלחץ כדי לשמור ולהפעיל מעקב:\n$link")
                             }
                             context.startActivity(Intent.createChooser(shareIntent, "שתף משלוח נעול"))
                         },
@@ -295,24 +308,45 @@ private fun LogicToggleButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val shift by animateDpAsState(
+        targetValue = if (pressed) 2.5.dp else 0.dp,
+        animationSpec = tween(durationMillis = 65),
+        label = "logicBtn"
+    )
     val shape = RoundedCornerShape(10.dp)
-    Box(
-        modifier = modifier
-            .padding(end = 2.dp, bottom = 2.dp)
-            .comicShadow(cornerRadius = 10.dp, offsetX = 2.dp, offsetY = 2.dp)
-            .clip(shape)
-            .background(if (selected) PlanetExpressColors.SlurmGreen else PlanetExpressColors.SpaceNavy)
-            .border(2.dp, PlanetExpressColors.ComicBlack, shape)
-            .clickable(onClick = onClick)
-            .padding(vertical = 9.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            color = if (selected) PlanetExpressColors.ComicBlack else PlanetExpressColors.BenderMetal,
-            fontWeight = FontWeight.Black,
-            style = MaterialTheme.typography.labelLarge
+
+    Box(modifier = modifier.padding(end = 3.dp, bottom = 3.dp)) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .offset(x = 3.dp, y = 3.dp)
+                .clip(shape)
+                .background(PlanetExpressColors.ComicBlack)
         )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset { IntOffset(shift.roundToPx(), shift.roundToPx()) }
+                .clip(shape)
+                .background(if (selected) PlanetExpressColors.SlurmGreen else PlanetExpressColors.SpaceNavy)
+                .border(2.5.dp, PlanetExpressColors.ComicBlack, shape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick
+                )
+                .padding(vertical = 9.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                color = if (selected) PlanetExpressColors.ComicBlack else PlanetExpressColors.BenderMetal,
+                fontWeight = FontWeight.Black,
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
     }
 }
 
@@ -328,7 +362,7 @@ private fun ConditionEditorRow(
     Surface(
         color = PlanetExpressColors.CrtScreen,
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(2.dp, PlanetExpressColors.ComicBlack),
+        border = BorderStroke(2.5.dp, PlanetExpressColors.ComicBlack),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
@@ -337,30 +371,36 @@ private fun ConditionEditorRow(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Box {
-                    OutlinedButton(
-                        onClick = { expanded = true },
-                        border = BorderStroke(2.dp, PlanetExpressColors.ShipMint),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = PlanetExpressColors.CrtDark,
-                            contentColor = PlanetExpressColors.TextLight
-                        )
-                    ) {
-                        Text("${condition.type.emoji} ${condition.type.labelHe}", fontWeight = FontWeight.Bold)
-                    }
-                    DropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = { expanded = false },
-                        containerColor = PlanetExpressColors.CrtDark
-                    ) {
-                        TriggerType.entries.forEach { t ->
-                            DropdownMenuItem(
-                                text = { Text("${t.emoji} ${t.labelHe}", color = PlanetExpressColors.TextLight) },
-                                onClick = {
-                                    expanded = false
-                                    onUpdate(condition.copy(type = t, param1 = "", param2 = ""))
-                                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TriggerTypeCanvasBadge(type = condition.type, modifier = Modifier.size(30.dp))
+                    Box {
+                        OutlinedButton(
+                            onClick = { expanded = true },
+                            border = BorderStroke(2.dp, PlanetExpressColors.ShipMint),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = PlanetExpressColors.CrtDark,
+                                contentColor = PlanetExpressColors.TextLight
                             )
+                        ) {
+                            Text(condition.type.labelHe, fontWeight = FontWeight.Bold)
+                        }
+                        DropdownMenu(
+                            expanded = expanded,
+                            onDismissRequest = { expanded = false },
+                            containerColor = PlanetExpressColors.CrtDark
+                        ) {
+                            TriggerType.entries.forEach { t ->
+                                DropdownMenuItem(
+                                    text = { Text(t.labelHe, color = PlanetExpressColors.TextLight, fontWeight = FontWeight.Bold) },
+                                    onClick = {
+                                        expanded = false
+                                        onUpdate(condition.copy(type = t, param1 = "", param2 = ""))
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -369,7 +409,7 @@ private fun ConditionEditorRow(
                     FilterChip(
                         selected = condition.negated,
                         onClick = { onUpdate(condition.copy(negated = !condition.negated)) },
-                        label = { Text("לא (NOT)", fontWeight = FontWeight.Bold) },
+                        label = { Text("NOT", fontWeight = FontWeight.Black) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = PlanetExpressColors.FryRed,
                             selectedLabelColor = PlanetExpressColors.TextLight
