@@ -49,6 +49,7 @@ fun RuleBuilderScreen(
     var oneShot by remember { mutableStateOf(true) }
     var speakAloud by remember { mutableStateOf(false) }
     var cooldownMinutes by remember { mutableStateOf("30") }
+    var selectedCrew by remember { mutableStateOf(PlanetExpressCrew.FRY) }
 
     val conditions = remember {
         mutableStateListOf(TriggerCondition(type = TriggerType.BLUETOOTH_DISCONNECT, param1 = ""))
@@ -87,6 +88,33 @@ fun RuleBuilderScreen(
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                // Fry Mission Builder welcome bubble
+                CrewSpeechBubble(
+                    crew = selectedCrew,
+                    headline = selectedCrew.quoteHeadline,
+                    body = "בחר תנאי הפעלה, כתוב את ההודעה ושייך איש צוות של Planet Express למשלוח!"
+                )
+
+                // CREW PICKER
+                ComicCard(accentBarColor = selectedCrew.accentColor) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        PlanetExpressBadge(text = "CREW", bgColor = selectedCrew.accentColor)
+                        Text(
+                            "בחר דמות מובילה למשלוח:",
+                            fontWeight = FontWeight.Black,
+                            color = PlanetExpressColors.WarningYellow
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    CrewPickerRow(
+                        selectedCrew = selectedCrew,
+                        onSelect = { selectedCrew = it }
+                    )
+                }
+
                 // IF BLOCK
                 ComicCard(accentBarColor = PlanetExpressColors.ShipMint) {
                     Row(
@@ -259,7 +287,8 @@ fun RuleBuilderScreen(
                                 oneShot = oneShot,
                                 cooldownMinutes = cooldownMinutes.toIntOrNull() ?: 30,
                                 speakAloudTts = speakAloud,
-                                tag = tag.ifBlank { "כללי" }
+                                tag = tag.ifBlank { "כללי" },
+                                crewMember = selectedCrew.name
                             )
                             onSave(rule)
                         },

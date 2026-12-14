@@ -2,6 +2,8 @@ package com.imzeveze.app.data
 
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.flow.Flow
@@ -72,7 +74,7 @@ interface ActivityLogDao {
 
 @Database(
     entities = [ImzevezeRule::class, ActivityLogEntry::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -83,13 +85,23 @@ abstract class ImzevezeDatabase : RoomDatabase() {
     companion object {
         @Volatile private var INSTANCE: ImzevezeDatabase? = null
 
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE rules ADD COLUMN crewMember TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getInstance(context: Context): ImzevezeDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     ImzevezeDatabase::class.java,
                     "imzeveze_planet_express.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .fallbackToDestructiveMigration()
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }

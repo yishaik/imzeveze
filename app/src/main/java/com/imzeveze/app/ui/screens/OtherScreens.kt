@@ -74,21 +74,25 @@ fun TriggerFiredScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Professor Farnsworth comic speech bubble!
-                ProfessorSpeechBubble(
+                // Professor Farnsworth cartoon portrait + comic speech bubble!
+                CrewSpeechBubble(
+                    crew = PlanetExpressCrew.PROFESSOR,
                     headline = "חדשות טובות, כולם!",
                     body = "הטריגר שלך הופעל והמשלוח \"${rule.title}\" נפתח כעת."
                 )
 
+                val ruleCrew = remember(rule.crewMember, rule.status, rule.conditions) {
+                    PlanetExpressCrew.forRule(rule)
+                }
                 ComicCard(
-                    accentBarColor = PlanetExpressColors.SlurmGreen,
+                    accentBarColor = ruleCrew.accentColor,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        PlanetExpressShipEmblem(modifier = Modifier.size(44.dp))
+                        CrewAvatarBadge(crew = ruleCrew, size = 50.dp, selected = true)
                         Column {
                             PlanetExpressBadge(text = rule.tag, bgColor = PlanetExpressColors.WarningYellow)
                             Spacer(Modifier.height(4.dp))
@@ -188,6 +192,11 @@ fun DeepLinkImportScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                CrewSpeechBubble(
+                    crew = PlanetExpressCrew.BENDER,
+                    headline = "כספת סודית? תשאיר את זה לבנדר!",
+                    body = "קיבלת משלוח נעול מחבר — אני אשמור עליו עד שהטריגרים יתקיימו."
+                )
                 ComicCard(hazardStripes = true, modifier = Modifier.fillMaxWidth()) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -290,19 +299,25 @@ fun TemplatesScreen(
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                item {
+                    CrewSpeechBubble(
+                        crew = PlanetExpressCrew.ZOIDBERG,
+                        headline = "Why not Zoidberg?!",
+                        body = "בחר אחת מתבניות המשלוחים המוכנות של Planet Express בלחיצה אחת!"
+                    )
+                }
                 items(RuleTemplates.all) { tpl ->
-                    ComicCard(accentBarColor = PlanetExpressColors.WarningYellow, modifier = Modifier.fillMaxWidth()) {
+                    val tplCrew = remember(tpl.crewMember) { PlanetExpressCrew.forRule(tpl) }
+                    ComicCard(accentBarColor = tplCrew.accentColor, modifier = Modifier.fillMaxWidth()) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            if (tpl.conditions.size > 1) {
-                                HypnotoadLogicBadge(modifier = Modifier.size(36.dp))
-                            } else {
-                                TriggerTypeCanvasBadge(
-                                    type = tpl.conditions.firstOrNull()?.type ?: TriggerType.DRIVING_ENTER,
-                                    modifier = Modifier.size(36.dp)
-                                )
+                            Box(contentAlignment = Alignment.BottomEnd) {
+                                CrewAvatarBadge(crew = tplCrew, size = 48.dp, selected = true)
+                                if (tpl.conditions.size > 1) {
+                                    HypnotoadLogicBadge(modifier = Modifier.size(20.dp))
+                                }
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -402,9 +417,10 @@ fun ActivityLogScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    ProfessorSpeechBubble(
-                        headline = "חדשות טובות, כולם!",
-                        body = "מחשב הספינה מוכן! ברגע שיקרו אירועי בלוטות', טעינה, נהיגה או בדיקות — הם יופיעו כאן."
+                    CrewSpeechBubble(
+                        crew = PlanetExpressCrew.LEELA,
+                        headline = "יומן קפטן לילה — הכול שקט!",
+                        body = "ברגע שיקרו אירועי בלוטות', טעינה, נהיגה או בדיקות — מחשב הספינה יתעד אותם כאן."
                     )
                 }
             } else {
@@ -527,6 +543,12 @@ fun SettingsPermissionsScreen(
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                CrewSpeechBubble(
+                    crew = PlanetExpressCrew.PROFESSOR,
+                    headline = "מנועי החומר האפל — 100% מדעי!",
+                    body = "בדוק את ההתראות ואשר את כל ההרשאות כדי ש-Planet Express יפעל חלק ברקע."
+                )
+
                 // Dedicated Notification & Foreground Engine Test Card
                 ComicCard(accentBarColor = PlanetExpressColors.FryRed, modifier = Modifier.fillMaxWidth()) {
                     Row(

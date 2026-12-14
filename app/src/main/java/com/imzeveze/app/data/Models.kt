@@ -80,6 +80,7 @@ data class ImzevezeRule(
     val tag: String = "כללי",
     val status: RuleStatus = RuleStatus.ACTIVE,
     val senderName: String = "",
+    val crewMember: String = "",
     val lastTriggeredAt: Long = 0L,
     val lastTriggerSummary: String = "",
     val createdAt: Long = System.currentTimeMillis()
@@ -117,10 +118,11 @@ object RuleTemplates {
             oneShot = false,
             cooldownMinutes = 15,
             speakAloudTts = true,
-            tag = "רכב"
+            tag = "רכב",
+            crewMember = "LEELA"
         ),
         ImzevezeRule(
-            title = "פלייליסט ליום גשום 🌧️",
+            title = "פלייליסט ליום גשום",
             message = "יורד גשם וחיברת אוזניות — זמן למוזיקה טובה.",
             conditions = listOf(
                 TriggerCondition(type = TriggerType.WEATHER_RAIN),
@@ -129,10 +131,11 @@ object RuleTemplates {
             logicOperator = LogicOperator.AND,
             oneShot = false,
             cooldownMinutes = 120,
-            tag = "אישי"
+            tag = "אישי",
+            crewMember = "ZOIDBERG"
         ),
         ImzevezeRule(
-            title = "סיום יום עבודה בנהיגה 🚀",
+            title = "סיום יום עבודה בנהיגה",
             message = "התחברת לרכב אחרי 17:00 — צריך לעבור בסופר או להתקשר למישהו?",
             conditions = listOf(
                 TriggerCondition(type = TriggerType.DRIVING_ENTER),
@@ -142,10 +145,11 @@ object RuleTemplates {
             oneShot = false,
             cooldownMinutes = 180,
             speakAloudTts = true,
-            tag = "רכב"
+            tag = "רכב",
+            crewMember = "FRY"
         ),
         ImzevezeRule(
-            title = "מטען לפני שינה ⚡",
+            title = "מטען לפני שינה",
             message = "חיברת לטעינה בלילה — תבדוק שהשעון המעורר מכוון למחר.",
             conditions = listOf(
                 TriggerCondition(type = TriggerType.POWER_CONNECTED),
@@ -154,7 +158,8 @@ object RuleTemplates {
             logicOperator = LogicOperator.AND,
             oneShot = false,
             cooldownMinutes = 360,
-            tag = "בית"
+            tag = "בית",
+            crewMember = "BENDER"
         )
     )
 }

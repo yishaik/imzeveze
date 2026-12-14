@@ -48,6 +48,7 @@ fun DashboardScreen(
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
+    var selectedCrew by remember { mutableStateOf<PlanetExpressCrew?>(null) }
 
     val activeCount = remember(rules) { rules.count { it.status == RuleStatus.ACTIVE && it.enabled } }
     val vaultCount = remember(rules) { rules.count { it.status == RuleStatus.LOCKED_DELIVERY } }
@@ -140,6 +141,16 @@ fun DashboardScreen(
                     engineRunning = engineRunning,
                     notificationsGranted = notificationsGranted,
                     onClick = onOpenSettings
+                )
+
+                Spacer(Modifier.height(10.dp))
+
+                // Interactive Planet Express Crew Strip (Fry, Leela, Bender, Professor, Zoidberg)
+                PlanetExpressCrewBar(
+                    selectedCrew = selectedCrew,
+                    onToggleCrew = { crew ->
+                        selectedCrew = if (selectedCrew == crew) null else crew
+                    }
                 )
 
                 Spacer(Modifier.height(10.dp))
@@ -237,13 +248,29 @@ fun DashboardScreen(
                 Spacer(Modifier.height(12.dp))
 
                 if (filteredRules.isEmpty()) {
+                    val emptyCrew = when (selectedTab) {
+                        0 -> PlanetExpressCrew.PROFESSOR
+                        1 -> PlanetExpressCrew.BENDER
+                        else -> PlanetExpressCrew.LEELA
+                    }
+                    val emptyHeadline = when (selectedTab) {
+                        0 -> "חדשות טובות, כולם!"
+                        1 -> "Bite my shiny metal vault!"
+                        else -> "יומן קפטן לילה!"
+                    }
+                    val emptyBody = when (selectedTab) {
+                        0 -> "אין עדיין חוקים פעילים. צור משלוח חדש או בחר תבנית Planet Express מוכנה!"
+                        1 -> "הכספת ריקה ממשלוחים נעולים. אפשר לשתף משלוח נעול מחבר או ליצור חדש!"
+                        else -> "עדיין לא הופעלו משלוחים בהיסטוריה. ברגע שטריגר יקפוץ הוא יירשם כאן!"
+                    }
                     ComicCard(
                         modifier = Modifier.fillMaxWidth(),
-                        accentBarColor = PlanetExpressColors.ShipMint
+                        accentBarColor = emptyCrew.accentColor
                     ) {
-                        ProfessorSpeechBubble(
-                            headline = "חדשות טובות, כולם!",
-                            body = "אין עדיין משלוחים בלשונית הזו. צור חוק חדש או בחר תבנית Planet Express מוכנה!"
+                        CrewSpeechBubble(
+                            crew = emptyCrew,
+                            headline = emptyHeadline,
+                            body = emptyBody
                         )
                         Spacer(Modifier.height(14.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -453,9 +480,12 @@ private fun RuleCardItem(
     val hasBluetooth = rule.conditions.any {
         it.type == TriggerType.BLUETOOTH_CONNECT || it.type == TriggerType.BLUETOOTH_DISCONNECT
     }
+    val crew = remember(rule.crewMember, rule.status, rule.conditions) {
+        PlanetExpressCrew.forRule(rule)
+    }
     val accent = when {
         isLocked -> PlanetExpressColors.FryRed
-        rule.enabled -> PlanetExpressColors.SlurmGreen
+        rule.enabled -> crew.accentColor
         else -> PlanetExpressColors.BenderMetal
     }
 
@@ -469,19 +499,20 @@ private fun RuleCardItem(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Custom Canvas emblem on left of card header (Classified Crate / Bender BT / Hypnotoad / Trigger)
+            // Futurama Crew Member avatar + custom Canvas trigger badge
             Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                when {
-                    isLocked -> ClassifiedCrateBadge(modifier = Modifier.size(40.dp))
-                    isCombinedLogic -> HypnotoadLogicBadge(modifier = Modifier.size(38.dp))
-                    hasBluetooth -> BenderBluetoothBadge(modifier = Modifier.size(38.dp))
-                    else -> {
-                        val firstType = rule.conditions.firstOrNull()?.type ?: TriggerType.DRIVING_ENTER
-                        TriggerTypeCanvasBadge(type = firstType, modifier = Modifier.size(36.dp))
+                Box(contentAlignment = Alignment.BottomEnd) {
+                    CrewAvatarBadge(crew = crew, size = 48.dp, selected = rule.enabled)
+                    if (isLocked) {
+                        ClassifiedCrateBadge(modifier = Modifier.size(22.dp))
+                    } else if (isCombinedLogic) {
+                        HypnotoadLogicBadge(modifier = Modifier.size(20.dp))
+                    } else if (hasBluetooth) {
+                        BenderBluetoothBadge(modifier = Modifier.size(20.dp))
                     }
                 }
 
